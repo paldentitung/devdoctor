@@ -11,7 +11,6 @@ import (
 	"github.com/paldentitung/devdoctor/internal/detect"
 	"github.com/paldentitung/devdoctor/internal/registry"
 	"github.com/paldentitung/devdoctor/internal/runner"
-	"github.com/paldentitung/devdoctor/internal/system"
 )
 
 // version is overridden at build time:
@@ -34,7 +33,7 @@ func main() {
 
 	useColor = colorEnabled(*noColor)
 
-	use, detected, err := resolveTypes(*typeFlag)
+	use, _, err := resolveTypes(*typeFlag)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
@@ -56,10 +55,24 @@ func main() {
 	if *jsonOutput {
 		printJSON(results)
 	} else {
-		printSystemInfo()
-		printDetected(use, detected, *typeFlag != "")
+		fmt.Println("DevDoctor")
+		fmt.Println("----------------------------------------")
+
+		printProject(analyses)
+
+		fmt.Println("Project Requirements")
+		fmt.Println("----------------------------------------")
 		printAnalysis(analyses)
+
+		fmt.Println("Environment Check")
+		fmt.Println("----------------------------------------")
 		printResults(results)
+
+		fmt.Println("Issues Found")
+		fmt.Println("----------------------------------------")
+		printIssues(results)
+
+		fmt.Println("----------------------------------------")
 		printSummary(summary.Passed, summary.Warnings, summary.Failed)
 	}
 
@@ -82,7 +95,7 @@ func resolveTypes(flagValue string) (use []detect.Type, detected []detect.Type, 
 // printAnalysis shows what was read from the project's own files.
 func printAnalysis(analyses []analyze.Analysis) {
 	for _, a := range analyses {
-		fmt.Printf("%s project:\n", a.Type)
+		fmt.Printf("%s project:\n", projectDisplayName(a.Type))
 		for _, f := range a.Frameworks {
 			fmt.Printf("  Framework:       %s  (%s)\n", f.Name, f.Evidence)
 		}
@@ -121,37 +134,36 @@ func printJSON(results []runner.GroupResult) {
 	}
 }
 
-func printSystemInfo() {
-	info := system.GetInfo()
+func printProject(analyses []analyze.Analysis) {
+	if len(analyses) == 0 {
+		fmt.Println("Analyzing project: Unknown")
+		fmt.Println()
+		return
+	}
 
-	fmt.Println("DevDoctor - System Information")
-	fmt.Println("------------------------------")
-	fmt.Println("Operating System:", info.OS)
-	fmt.Println("Architecture:", info.Architecture)
-	fmt.Println("CPU Cores:", info.CPUCores)
-	fmt.Println("Go Version:", info.GoVersion)
-	fmt.Println("Home Directory:", info.HomeDirectory)
-	fmt.Println("Username:", info.Username)
-	fmt.Println("Shell:", info.Shell)
+	names := make([]string, 0, len(analyses))
+
+	for _, a := range analyses {
+		names = append(names, projectDisplayName(a.Type))
+	}
+
+	fmt.Println("Analyzing project:", strings.Join(names, ", "))
 	fmt.Println()
 }
 
-// printDetected tells the user which project types were used to pick checks.
-func printDetected(use, detected []detect.Type, forced bool) {
-	detectedStr := strings.Join(detect.Strings(detected), ", ")
-	if detectedStr == "" {
-		detectedStr = "none"
+func projectDisplayName(t detect.Type) string {
+	switch t {
+	case detect.Go:
+		return "Go"
+	case detect.Node:
+		return "Node.js"
+	case detect.TypeScript:
+		return "TypeScript"
+	case detect.Python:
+		return "Python"
+	case detect.Docker:
+		return "Docker"
+	default:
+		return string(t)
 	}
-
-	checksStr := strings.Join(detect.Strings(use), ", ")
-	switch {
-	case forced:
-		checksStr += " (override via --type)"
-	case checksStr == "":
-		checksStr = "general checks only (use --type to choose)"
-	}
-
-	fmt.Println("Detected project:", detectedStr)
-	fmt.Println("Checks for:      ", checksStr)
-	fmt.Println()
 }
