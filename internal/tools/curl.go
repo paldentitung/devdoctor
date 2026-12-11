@@ -31,5 +31,15 @@ func (Curl) Run() checks.Result {
 	// curl prints several lines; keep only the first.
 	version = strings.SplitN(version, "\n", 2)[0]
 
-	return checks.Passed("curl", "curl is installed: "+version)
+	return checks.Passed("curl", "curl "+extractVersion(version)+" is installed")
+}
+
+func extractVersion(output string) string {
+	fields := strings.Fields(output)
+
+	if len(fields) < 2 {
+		return output
+	}
+
+	return fields[1]
 }

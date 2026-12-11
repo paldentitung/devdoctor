@@ -41,7 +41,6 @@ func paint(code, s string) string {
 func printResults(groups []runner.GroupResult) {
 	for _, g := range groups {
 		fmt.Println(g.Name)
-		fmt.Println("------------------------------")
 
 		for _, r := range g.Results {
 			var icon string
@@ -56,10 +55,6 @@ func printResults(groups []runner.GroupResult) {
 
 			fmt.Printf("%s %s\n", icon, r.Message)
 
-			// Suggestions only matter when something is wrong.
-			if r.Status != checks.StatusPassed && r.Suggestion != "" {
-				fmt.Printf("    → %s\n", r.Suggestion)
-			}
 		}
 		fmt.Println()
 	}
@@ -71,4 +66,30 @@ func printSummary(passed, warnings, failed int) {
 		paint("33", fmt.Sprintf("Warnings: %d", warnings)),
 		paint("31", fmt.Sprintf("Failed: %d", failed)),
 	)
+}
+
+func printIssues(groups []runner.GroupResult) {
+	var issueNumber int
+
+	for _, g := range groups {
+		for _, r := range g.Results {
+			if r.Status == checks.StatusPassed {
+				continue
+			}
+
+			issueNumber++
+
+			fmt.Printf("%d. %s\n", issueNumber, r.Message)
+
+			if r.Suggestion != "" {
+				fmt.Printf("   → %s\n", r.Suggestion)
+			}
+
+			fmt.Println()
+		}
+	}
+
+	if issueNumber == 0 {
+		return
+	}
 }
